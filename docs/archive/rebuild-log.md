@@ -1,5 +1,9 @@
 # RC1 Rebuild Log
 
+Status: historisches Arbeitsprotokoll des fruehen WebView-Neuaufbaus. Die
+genannten WebView-Klassen existieren nicht mehr; massgeblich ist
+[`../decisions/geckoview-only-browser-engine.md`](../decisions/geckoview-only-browser-engine.md).
+
 ## Baseline
 - Branch: `codex/rc1-rebuild`
 - Base commit: `e7766ad` (RC1)

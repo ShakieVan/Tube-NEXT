@@ -39,8 +39,8 @@ Generationsbezug sind robuster als eine verkettete Zustandsmaschine aus
 Ruhefenstern, Watchdogs und gegenseitigen Abbruchregeln.
 
 Das damalige Arbeitsprotokoll liegt in
-[`../rebuild-log.md`](../rebuild-log.md). Es beschreibt einen historischen
-WebView-Stand und ist keine aktuelle Architekturvorgabe.
+[`../archive/rebuild-log.md`](../archive/rebuild-log.md). Es beschreibt
+einen historischen WebView-Stand und ist keine aktuelle Architekturvorgabe.
 
 ## Heutige GeckoView-Architektur
 

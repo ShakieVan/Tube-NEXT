@@ -2,7 +2,7 @@
 
 Status: historische Migrationsnotiz; die aktuelle verbindliche Entscheidung
 steht in
-[`decisions/geckoview-only-browser-engine.md`](decisions/geckoview-only-browser-engine.md).
+[`decisions/geckoview-only-browser-engine.md`](../decisions/geckoview-only-browser-engine.md).
 
 ## Ausgangslage
 
@@ -56,10 +56,10 @@ Single-Page-Navigation, Watch-Layout, Landscape, Tab-Vorschauen,
 Hintergrund-Audio und den Gecko-Lebenszyklus. Die heute gueltigen Regeln
 stehen nicht in dieser Chronik, sondern in:
 
-- [`technical-notes/geckoview-runtime-and-navigation.md`](technical-notes/geckoview-runtime-and-navigation.md)
-- [`technical-notes/background-audio-notification.md`](technical-notes/background-audio-notification.md)
-- [`decisions/desktop-watch-mobile-layout.md`](decisions/desktop-watch-mobile-layout.md)
-- [`technical-notes/gecko-black-surface-recovery.md`](technical-notes/gecko-black-surface-recovery.md)
+- [`technical-notes/geckoview-runtime-and-navigation.md`](../technical-notes/geckoview-runtime-and-navigation.md)
+- [`technical-notes/background-audio-notification.md`](../technical-notes/background-audio-notification.md)
+- [`decisions/desktop-watch-mobile-layout.md`](../decisions/desktop-watch-mobile-layout.md)
+- [`technical-notes/gecko-black-surface-recovery.md`](../technical-notes/gecko-black-surface-recovery.md)
 
 ## Verworfen
 

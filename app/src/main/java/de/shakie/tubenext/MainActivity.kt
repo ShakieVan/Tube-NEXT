@@ -350,36 +350,6 @@ class MainActivity : AppCompatActivity() {
             promptForUrlEdit()
             true
         }
-        toolbar.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                R.id.action_new_tab -> {
-                    createAndSelectTab(DEFAULT_URL)
-                    true
-                }
-
-                R.id.action_duplicate_tab -> {
-                    duplicateCurrentTab()
-                    true
-                }
-
-                R.id.action_close_tab -> {
-                    closeCurrentTab()
-                    true
-                }
-
-                R.id.action_reload -> {
-                    reloadCurrentTab()
-                    true
-                }
-
-                R.id.action_updates -> {
-                    showUpdateManager()
-                    true
-                }
-
-                else -> false
-            }
-        }
     }
 
     private fun setupTabs() {
@@ -1090,16 +1060,6 @@ class MainActivity : AppCompatActivity() {
                 tab.engineTab.view.visibility == View.VISIBLE &&
                 tab.hasLoadedInitialUrl
         }
-    }
-
-    private fun closeCurrentTab() {
-        val tabId = selectedTabId ?: return
-        closeTabById(tabId)
-    }
-
-    private fun duplicateCurrentTab() {
-        val currentId = selectedTabId ?: return
-        duplicateTabById(currentId)
     }
 
     private fun showSettingsPage() {

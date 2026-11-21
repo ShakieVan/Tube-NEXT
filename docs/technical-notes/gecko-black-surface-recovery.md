@@ -1,7 +1,7 @@
 # Schwarze GeckoView-Oberflaechen nach Resume oder Tabwechsel
 
-Stand: am 05.11.2026 um die Eskalation auf einen frischen Seitenaufruf
-(`v1.4.13`) ergaenzt
+Stand: am 21.11.2026 um den weissen Tab bei stehendem Gecko-Hauptthread
+ergaenzt (Fall 5); Eskalation auf einen frischen Seitenaufruf seit `v1.4.13`
 
 ## Symptom
 
@@ -39,6 +39,36 @@ Im Verlauf wurden mehrere verwandte, aber nicht identische Ursachen gefunden:
    versehentlich auf hoher Prioritaet und verdeckte das Problem, auf Kosten des
    Akkus. Seit `v1.4.12` darf Android die pausierte App wieder einfrieren oder
    zuruecksetzen. Das ist gewollt.
+5. Der Gecko-Hauptthread im App-Hauptprozess stand still, waehrend
+   Android-Oberflaeche, GPU- und Seitenprozesse weiterliefen. Fall vom
+   21.11.2026 auf dem SM-S928B mit `v1.4.13` (Hauptprozess seit dem Vorabend,
+   kein Kaltstart): Nach dem Schliessen und Wechseln mehrerer Desktop-Watch-Tabs
+   legte der Nutzer um 06:08:19 in der Tab-Uebersicht einen neuen Tab an. Er
+   blieb weiss, der zuvor gewaehlte Watch-Tab lud nicht fertig. Von etwa
+   06:08:13 bis 06:09:34 kam vom Gecko-Hauptthread keine Meldung
+   (`GeckoConsole`, `GeckoSession`-Ereignisse, `ServiceAllocator`), waehrend
+   der Android-UI-Thread normal protokollierte. `am_cpu` zeigt fuer diese Zeit
+   kaum Rechenzeit, es war also ein Warten, keine Last. `chrome startup
+   finished` fuer das Fenster des neuen Tabs erschien erst um 06:09:34, rund
+   20 Sekunden nachdem die App im Hintergrund lag; danach liefen alle
+   aufgestauten Ladeauftraege (Frisch-Laden, zweimal Neu laden) in derselben
+   Sekunde ab und beide Tabs waren beim naechsten Oeffnen in Ordnung.
+   Unmittelbar davor: kritischer Speicherdruck (`am_mem_factor` 3, `lmkd`
+   beendet viele Hintergrund-Apps, ZRAM-Swap fast voll), der Gecko-Medienprozess
+   beendete sich mitten im Dekoder-Aufbau selbst (`unbound while client still
+   active`, Signal 9), und Dekoder-Threads im Seitenprozess warteten 4,5 s in
+   `RemoteManager.init()`. Welcher Aufruf den Hauptthread blockierte, laesst
+   sich aus Logcat nicht ableiten; dafuer braeuchte es Thread-Stacks waehrend
+   des Haengens (nur bei debugfaehigem Build per `debuggerd -b` erreichbar).
+   Folgen: Neu einhaengen, Frisch-Laden und die Neu-laden-Taste brauchen alle
+   den Gecko-Hauptthread und werden in diesem Zustand nur aufgestaut. Der
+   Healthcheck meldete auf dem neuen Tab `Compositor must be ready ...`, weil
+   fuer ihn noch kein Gecko-Fenster existierte und noch kein `PageStart`
+   angekommen war; er galt deshalb nicht als ladend. Erkennungsmerkmal:
+   Luecke ohne Gecko-Hauptthread-Meldungen bei weiter aktiven
+   UI-Thread-Zeilen und spaetes `chrome startup finished`. Der `main`-Puffer
+   reichte auf dem SM-S928B nur rund 45 Minuten zurueck; Logs deshalb
+   moeglichst sofort sichern.
 
 Ein einzelner Gecko-Tab-Prozess erreichte im damaligen Test ungefaehr 456 MB
 PSS beziehungsweise 581 MB RSS. Mehrere Desktop-YouTube-Tabs koennen daher

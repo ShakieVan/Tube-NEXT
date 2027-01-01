@@ -3,7 +3,7 @@ package de.shakie.tubenext.tabs
 import java.util.UUID
 
 class TabManager(
-    private val persistence: TabPersistence
+    private val persistence: TabStore
 ) {
     private val sessions = mutableListOf<TabSession>()
     private var selectedId: String? = null
@@ -22,14 +22,20 @@ class TabManager(
 
     fun selectedTabId(): String? = selectedId
 
-    fun create(url: String, title: String = ""): TabSession {
+    /**
+     * Appends a new tab at the end. [select] = false keeps the current selection for a link
+     * opened in a background tab; without any selection the new tab is selected anyway.
+     */
+    fun create(url: String, title: String = "", select: Boolean = true): TabSession {
         val session = TabSession(
             id = UUID.randomUUID().toString(),
             url = url,
             title = title
         )
         sessions.add(session)
-        selectedId = session.id
+        if (select || selectedId == null) {
+            selectedId = session.id
+        }
         persist()
         return session
     }

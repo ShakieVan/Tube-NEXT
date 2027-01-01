@@ -4,10 +4,16 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-class TabPersistence(context: Context) {
+/** Storage contract of [TabManager]; a plain interface keeps the tab list logic unit testable. */
+interface TabStore {
+    fun save(sessions: List<TabSession>, selectedTabId: String?)
+    fun load(): RestoredTabs
+}
+
+class TabPersistence(context: Context) : TabStore {
     private val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun save(sessions: List<TabSession>, selectedTabId: String?) {
+    override fun save(sessions: List<TabSession>, selectedTabId: String?) {
         val tabsArray = JSONArray()
         sessions.forEach { session ->
             tabsArray.put(
@@ -26,7 +32,7 @@ class TabPersistence(context: Context) {
             .apply()
     }
 
-    fun load(): RestoredTabs {
+    override fun load(): RestoredTabs {
         val serialized = preferences.getString(KEY_TABS, null).orEmpty()
         if (serialized.isBlank()) {
             return RestoredTabs(emptyList(), null)

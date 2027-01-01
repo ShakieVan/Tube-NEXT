@@ -38,8 +38,9 @@ Wissen, das nur in Chats, Commits oder lokalen Code-Kommentaren auffindbar ist.
 - [`technical-notes/canonical-back-forward-navigation.md`](technical-notes/canonical-back-forward-navigation.md):
   tabbezogene kanonische Zurueck-/Vorwaerts-History und Gecko-Fallback.
 - [`technical-notes/tab-restoration-and-previews.md`](technical-notes/tab-restoration-and-previews.md):
-  Lazy Restore, Gecko-Snapshot-Grenzen und Watch-Artwork fuer schnelle
-  Hintergrund-Tabwechsel.
+  Lazy Restore, Gecko-Snapshot-Grenzen, Watch-Artwork fuer schnelle
+  Hintergrund-Tabwechsel, Schliessen-Flaeche der Tab-Uebersicht und Links in
+  Hintergrund-Tabs.
 - [`technical-notes/watch-position-restoration.md`](technical-notes/watch-position-restoration.md):
   persistierte Videopositionen und Zeitparameter beim Wiederherstellen offener Tabs.
 - [`technical-notes/gecko-black-surface-recovery.md`](technical-notes/gecko-black-surface-recovery.md):

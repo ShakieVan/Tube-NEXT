@@ -141,6 +141,12 @@ externes Oeffnen, Kopieren und Teilen. Das rechte Ziel bleibt der schnelle
 Neuer-Tab-Pfad. Beide Ziele laufen vor der Navigation durch
 `YouTubeNavigationPolicy`.
 
+Ob das rechte Ziel und der Menueeintrag `In neuem Tab` den neuen Tab im
+Vordergrund oder ungeladen im Hintergrund oeffnen, bestimmt seit v1.4.14 die
+Einstellung `Links in neuem Tab oeffnen` (Standard: Vordergrund). Verhalten,
+Meldung und Grenzen stehen in
+[`tab-restoration-and-previews.md`](tab-restoration-and-previews.md#hintergrund-tabs-seit-v1414).
+
 `contextmenu` bleibt als Gecko-Rueckfall erhalten. Wenn die laufende
 Touch-Geste bekannt ist, aktiviert es nur den Slider. Meldet ein Geraet dagegen
 ausschliesslich `contextmenu`, bleibt der bewaehrte direkte Neuer-Tab-Pfad
@@ -186,7 +192,8 @@ Bei Aenderungen an `contextmenu`-Listenern ist die Reihenfolge wichtig:
    YouTube-Verhalten, kein Tube-NEXT-Aktionsmenue.
 7. Long-Press und links ziehen: Aktionsmenue erscheint; Abbrechen navigiert
    nicht. Alle fuenf Aktionen jeweils einmal pruefen.
-8. Long-Press und rechts ziehen: genau ein neuer App-Tab mit dem Ziel entsteht.
+8. Long-Press und rechts ziehen: genau ein neuer App-Tab mit dem Ziel entsteht,
+   je nach Einstellung im Vorder- oder Hintergrund.
 9. Long-Press und mittig loslassen sowie vertikal scrollen: keine Linkaktion.
 10. Long-Press auf normalen Text, Bild ohne YouTube-Link und Player-Control:
    keine Linkaktion.

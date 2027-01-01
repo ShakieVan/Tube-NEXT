@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    The close area spans the full card height and reaches the right card edge, so a tap
+    slightly above, below or right of the X closes the tab instead of opening it. The root
+    has no top, bottom or end padding for that reason and clips to its rounded outline so
+    the close ripple follows the card corners.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tabItemRoot"
     android:layout_width="match_parent"
@@ -6,19 +12,19 @@
     android:layout_marginTop="6dp"
     android:layout_marginBottom="6dp"
     android:background="@drawable/tab_item_background"
+    android:clipToOutline="true"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:minHeight="88dp"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="10dp">
+    android:paddingStart="10dp">
 
     <ImageView
         android:id="@+id/tabPreview"
         android:layout_width="104dp"
         android:layout_height="64dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
         android:background="@drawable/tab_preview_background"
         android:clipToOutline="true"
         android:scaleType="centerCrop" />
@@ -28,6 +34,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
@@ -35,13 +43,19 @@
         android:textSize="15sp"
         android:textStyle="bold" />
 
+    <!--
+        48dp = former 40dp button plus the former 8dp end padding. The asymmetric padding
+        keeps the 24dp X exactly where it was before.
+    -->
     <ImageButton
         android:id="@+id/tabCloseButton"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="48dp"
+        android:layout_height="match_parent"
+        android:background="?attr/selectableItemBackground"
         android:contentDescription="@string/menu_close_tab"
-        android:padding="8dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="16dp"
+        android:scaleType="fitCenter"
         android:src="@android:drawable/ic_menu_close_clear_cancel"
         android:tint="@color/yt_on_surface_variant" />
 </LinearLayout>

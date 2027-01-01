@@ -29,6 +29,7 @@ import android.view.ScaleGestureDetector
 import android.view.ViewConfiguration
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -36,6 +37,8 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.getSystemService
@@ -76,6 +79,7 @@ import de.shakie.tubenext.engine.gecko.GeckoBrowserEngine
 import de.shakie.tubenext.tabs.AppTab
 import de.shakie.tubenext.tabs.BlankTabRecoveryPolicy
 import de.shakie.tubenext.tabs.CanonicalTabHistory
+import de.shakie.tubenext.tabs.NewTabOpeningMode
 import de.shakie.tubenext.tabs.TabManager
 import de.shakie.tubenext.tabs.TabPersistence
 import de.shakie.tubenext.tabs.TabPreviewStore
@@ -156,6 +160,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug builds only: lets an agent operate a locked test phone over the lock screen
+        // without unlocking it (adb shell setprop log.tag.TubeNextTestLock DEBUG). Always set
+        // the property back to INFO after the test; release builds never read it.
+        if (BuildConfig.DEBUG && Log.isLoggable(TEST_LOCK_LOG_TAG, Log.DEBUG)) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
         setContentView(R.layout.activity_main)
 
         toolbar = findViewById(R.id.toolbar)
@@ -426,6 +437,67 @@ class MainActivity : AppCompatActivity() {
         return browserTab
     }
 
+    /** Links opened "in a new tab" from inside a YouTube page; follows the user's setting. */
+    private fun openLinkInNewTab(url: String) {
+        if (currentNewTabOpeningMode().opensInBackground(hasSelectedTab = currentTab() != null)) {
+            createBackgroundTab(url)
+        } else {
+            createAndSelectTab(url)
+        }
+    }
+
+    /**
+     * Appends a tab without selecting it. Like a restored tab it stays unloaded until it is
+     * first shown, so a background watch page cannot start audio or cost Gecko memory early.
+     */
+    private fun createBackgroundTab(url: String) {
+        val session = tabManager.create(normalizeStartUrl(url), "", select = false)
+        val browserTab = createBrowserTab(session, loadInitialUrl = false)
+        syncTabLayout()
+        // Gives a background watch link its thumbnail in the tab overview without loading it.
+        requestWatchArtworkPreview(browserTab.id, session.url)
+        showBackgroundTabSnackbar(browserTab.id)
+    }
+
+    /**
+     * LENGTH_LONG (2.75 s) vanished before "Anzeigen" could be reached. The message now stays
+     * fully visible for a while and then fades out slowly; the action stays usable meanwhile.
+     */
+    private fun showBackgroundTabSnackbar(tabId: String) {
+        val snackbar = Snackbar.make(
+            webViewContainer,
+            R.string.tab_opened_in_background,
+            Snackbar.LENGTH_INDEFINITE
+        ).setAction(R.string.tab_opened_in_background_show) {
+            if (browserTabs.containsKey(tabId) && selectedTabId != tabId) {
+                selectTab(tabId)
+            }
+        }
+        val fadeOut = Runnable {
+            snackbar.view.animate()
+                .alpha(0f)
+                .setDuration(BACKGROUND_TAB_SNACKBAR_FADE_MS)
+                .withEndAction { snackbar.dismiss() }
+                .start()
+        }
+        snackbar.addCallback(object : Snackbar.Callback() {
+            override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                // Replaced by another message, action tapped or swiped away.
+                webViewContainer.removeCallbacks(fadeOut)
+                snackbar.view.animate().cancel()
+            }
+        })
+        snackbar.show()
+        // Respects a longer reading time set in Android's accessibility settings.
+        val visibleMs = getSystemService(AccessibilityManager::class.java)
+            ?.getRecommendedTimeoutMillis(
+                BACKGROUND_TAB_SNACKBAR_VISIBLE_MS,
+                AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS
+            )
+            ?: BACKGROUND_TAB_SNACKBAR_VISIBLE_MS
+        webViewContainer.postDelayed(fadeOut, visibleMs.toLong())
+    }
+
     private fun createBrowserTab(session: TabSession, loadInitialUrl: Boolean = true): AppTab {
         val engineTab = browserEngine.createTab(
             tabId = session.id,
@@ -516,9 +588,7 @@ class MainActivity : AppCompatActivity() {
                 updateToolbarState()
                 onTabProgress(tabId, progress)
             },
-            onNewTabRequest = { targetUrl ->
-                createAndSelectTab(targetUrl)
-            },
+            onNewTabRequest = ::openLinkInNewTab,
             onLinkMenuRequest = ::showLinkMenu,
             onHistoryAvailabilityChanged = { tabId, _, _ ->
                 if (selectedTabId == tabId) updateToolbarState()
@@ -1095,6 +1165,9 @@ class MainActivity : AppCompatActivity() {
             )
         )
         container.addView(watchDislikesCheckBox())
+        container.addView(settingsDivider())
+        container.addView(settingsSectionTitle(R.string.settings_section_tabs))
+        addNewTabOpeningModeSetting(container)
         if (BuildConfig.PROGRESS_DIAGNOSTICS_ENABLED) {
             addProgressDiagnosticSettings(container)
         }
@@ -1146,6 +1219,42 @@ class MainActivity : AppCompatActivity() {
             youtubeLinkAssociationStatusTextView = null
         }
         settingsDialog?.show()
+    }
+
+    private fun addNewTabOpeningModeSetting(container: LinearLayout) {
+        container.addView(updateTextView().apply {
+            text = getString(R.string.new_tab_mode_label)
+        })
+        val currentMode = currentNewTabOpeningMode()
+        val group = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+        }
+        listOf(
+            NewTabOpeningMode.FOREGROUND to R.string.new_tab_mode_foreground,
+            NewTabOpeningMode.BACKGROUND to R.string.new_tab_mode_background
+        ).forEach { (mode, labelResId) ->
+            group.addView(RadioButton(this).apply {
+                id = View.generateViewId()
+                text = getString(labelResId)
+                tag = mode
+                isChecked = mode == currentMode
+            })
+        }
+        // Registered after the initial check so only real user choices are written.
+        group.setOnCheckedChangeListener { radioGroup, checkedId ->
+            val mode = radioGroup.findViewById<RadioButton>(checkedId)?.tag as? NewTabOpeningMode
+                ?: return@setOnCheckedChangeListener
+            preferences.edit()
+                .putString(KEY_NEW_TAB_OPENING_MODE, mode.preferenceValue)
+                .apply()
+        }
+        container.addView(group)
+    }
+
+    private fun currentNewTabOpeningMode(): NewTabOpeningMode {
+        return NewTabOpeningMode.fromPreference(
+            preferences.getString(KEY_NEW_TAB_OPENING_MODE, null)
+        )
     }
 
     private fun addProgressDiagnosticSettings(container: LinearLayout) {
@@ -1697,6 +1806,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestWatchArtworkPreview(tabId: String, sourceUrl: String) {
+        // A transient about:/account URL is not the tab's page. Without this guard the
+        // about:blank that a not yet loaded background tab reports would discard the thumbnail
+        // just requested for its watch link.
+        if (!YouTubeNavigationPolicy.isUserVisibleUrl(sourceUrl)) return
         val tab = browserTabs[tabId] ?: return
         val videoId = YouTubeNavigationPolicy.videoIdForUrl(sourceUrl)
         if (videoId == null) {
@@ -1925,7 +2038,7 @@ class MainActivity : AppCompatActivity() {
                 openCurrent = { target ->
                     if (selectedTabId == tabId) loadInCurrentTab(target)
                 },
-                openNew = ::createAndSelectTab,
+                openNew = ::openLinkInNewTab,
                 openExternal = ::openYouTubeLinkExternally,
                 copy = ::copyToClipboard,
                 share = ::shareLink
@@ -3408,6 +3521,9 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_SHOW_UPDATE_MANAGER = "de.shakie.tubenext.SHOW_UPDATE_MANAGER"
         private const val UPDATE_NOTIFICATION_PERMISSION_REQUEST_CODE = 73
         private const val DEFAULT_URL = "https://www.youtube.com/"
+        private const val TEST_LOCK_LOG_TAG = "TubeNextTestLock"
+        private const val BACKGROUND_TAB_SNACKBAR_VISIBLE_MS = 3_000
+        private const val BACKGROUND_TAB_SNACKBAR_FADE_MS = 2_000L
         private const val MAX_TAB_LABEL_LENGTH = 24
         private const val WATCH_VIEWPORT_STABILIZE_DELAY_MS = 1000L
         private const val OVERLAY_HIDE_DELAY_MS = 2000L
@@ -3430,6 +3546,7 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_HIDE_WATCH_BRANDING = "watch_page_hide_branding"
         private const val KEY_SHOW_WATCH_DISLIKES = "watch_page_show_dislikes"
         private const val KEY_RYD_CONSENT_VERSION = "ryd_consent_version"
+        private const val KEY_NEW_TAB_OPENING_MODE = "link_new_tab_opening_mode"
         private const val RYD_CONSENT_VERSION = 1
         private const val RYD_PRIVACY_URL = "https://returnyoutubedislike.com"
         private const val KEY_YOUTUBE_LINK_ONBOARDING_DISABLED =

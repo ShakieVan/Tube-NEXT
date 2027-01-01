@@ -1,7 +1,8 @@
 # Tab-Wiederherstellung und Vorschaubilder
 
 Stand: am 01.08.2026 gegen `master` und die Debug-App auf dem Samsung
-SM-S928B geprueft
+SM-S928B geprueft; Hintergrund-Tabs und Schliessen-Flaeche (v1.4.14) am
+01.01.2027 mit der Debug-App auf dem Samsung SM-G991B geprueft
 
 ## Persistierter Zustand
 
@@ -62,6 +63,66 @@ Ein normaler Tap auf einen Eintrag:
 
 Drag-and-drop und Scrollen bleiben RecyclerView-/ItemTouchHelper-Pfade und
 werden durch den normalen Tap nicht ersetzt.
+
+### Schliessen-Flaeche (seit v1.4.14)
+
+Die Schliessen-Flaeche `tabCloseButton` in `item_tab_overview.xml` reicht
+ueber die volle Kartenhoehe bis an den oberen, unteren und rechten
+Kartenrand. Vorher sass ein 40-dp-Button mittig in 10 dp Innenabstand; ein
+Tap knapp ueber, unter oder rechts neben dem X landete auf der Karte und
+oeffnete den Tab.
+
+- Die Karte hat deshalb oben, unten und rechts keinen eigenen Innenabstand
+  mehr; Vorschau und Titel erhalten stattdessen je 10 dp Rand.
+- Die Breite bleibt mit 48 dp bei der frueheren Reichweite nach links
+  (40 dp Button plus 8 dp Endabstand). Links davon oeffnet ein Tap weiterhin
+  den Tab.
+- `clipToOutline` auf der Karte begrenzt die Druck-Hervorhebung der ganzen
+  Flaeche auf die abgerundeten Ecken.
+- Die Luecke zwischen zwei Karten gehoert zu keiner Karte und loest nichts
+  aus.
+
+## Hintergrund-Tabs (seit v1.4.14)
+
+Die Einstellung `Tabs` > `Links in neuem Tab oeffnen` bietet `im Vordergrund`
+(Standard, Verhalten wie vor v1.4.14) und `im Hintergrund`. Gespeichert wird
+sie unter `link_new_tab_opening_mode` in `tube_next_preferences`; unbekannte
+oder fehlende Werte gelten als Vordergrund (`NewTabOpeningMode`).
+
+Die Einstellung gilt nur fuer Linkaktionen innerhalb der Seite:
+
+- Long-Press und nach rechts ziehen (`OPEN_NEW_TAB`, auch der reine
+  `contextmenu`-Rueckfall),
+- `In neuem Tab` im Link-Aktionsmenue (Long-Press und nach links ziehen).
+
+Immer im Vordergrund bleiben Links aus anderen Apps, `+ Neuer Tab`,
+`Tab duplizieren` und der erste Tab, wenn noch keiner ausgewaehlt ist.
+
+Ein Hintergrund-Tab verhaelt sich wie ein wiederhergestellter Tab aus dem
+Lazy Restore:
+
+1. `TabManager.create(..., select = false)` haengt ihn ans Ende an und
+   persistiert die bisherige Auswahl unveraendert.
+2. `createBrowserTab(session, loadInitialUrl = false)` legt Tab- und
+   Session-Objekte an, laedt die URL aber erst beim ersten Auswaehlen.
+3. Fuer Watch-Links holt `requestWatchArtworkPreview()` sofort das
+   offizielle Video-Artwork als Vorschau; andere Seiten zeigen in der
+   Tab-Uebersicht bis zum ersten Ansehen ihre URL.
+4. Eine Meldung `In neuem Tab im Hintergrund geoeffnet` mit `Anzeigen`
+   erscheint. Sie bleibt 3 s voll sichtbar (bei Android-Einstellungen fuer
+   laengere Bedienzeiten entsprechend laenger) und blendet dann ueber 2 s
+   aus; `Anzeigen` bleibt waehrend des Ausblendens bedienbar. Eine neue
+   Meldung ersetzt eine noch sichtbare; das Ausblenden der alten wird dabei
+   abgebrochen. Ist der Tab inzwischen geschlossen, tut `Anzeigen` nichts.
+
+Eine noch nie geladene Gecko-Session meldet zunaechst `about:blank`. Diese
+URL setzte frueher die Artwork-Anfrage zurueck, sodass der Hintergrund-Tab
+ohne Vorschau blieb. `requestWatchArtworkPreview()` ignoriert deshalb
+nicht nutzersichtbare URLs (`YouTubeNavigationPolicy.isUserVisibleUrl`).
+
+Grenze: Nach einem App-Neustart fordert die App fuer wiederhergestellte, noch
+nie angesehene Tabs kein Artwork neu an. Eine vor dem Neustart gespeicherte
+Vorschau bleibt erhalten.
 
 ## Vorschau-Erzeugung
 
@@ -174,6 +235,42 @@ Previews und das Schliessen des Tab-Managers nach normalem Tap ein.
     zurueckwechseln und nach einigen Sekunden erneut oeffnen: Der neue Tab
     muss mindestens das Video-Artwork statt einer schwarzen Vorschau zeigen.
 
-Der letzte Ablauf wurde am 01.08.2026 auf dem Samsung SM-S928B zunaechst per
+12. Tab-Uebersicht: Tap knapp ueber und unter dem X, am rechten Kartenrand
+    und in der rechten oberen Ecke schliesst den Tab; ein Tap knapp links der
+    Schliessen-Flaeche oeffnet ihn; ein Tap in die Luecke zwischen zwei
+    Karten tut nichts. Die Druck-Hervorhebung deckt die ganze Flaeche ab und
+    folgt den runden Ecken.
+13. Ohne gespeicherte Einstellung per Rechts-Slide einen Link oeffnen: Der
+    neue Tab kommt wie bisher in den Vordergrund.
+14. `im Hintergrund` waehlen, Dialog erneut oeffnen: Auswahl bleibt erhalten.
+15. Rechts-Slide und Menue `In neuem Tab`: Die aktuelle Seite bleibt,
+    Tab-Zahl steigt um eins, der neue Tab steht am Ende und laedt noch nicht;
+    die Meldung blendet nach etwa 3 s ueber 2 s aus.
+16. Fuer einen Watch-Link zeigt die Tab-Uebersicht sofort das Video-Artwork.
+17. `Anzeigen` vor und waehrend des Ausblendens: wechselt zum neuen Tab und
+    laedt ihn (Desktop-Watch). Zwei Hintergrund-Tabs kurz nacheinander: Die
+    zweite Meldung steht wieder voll sichtbar da.
+18. Den Hintergrund-Tab vor `Anzeigen` schliessen (z. B. `Andere Tabs
+    schliessen`): `Anzeigen` bleibt ohne Wirkung und ohne Absturz.
+19. App neu starten: Auswahl bleibt beim vorherigen Tab, Hintergrund-Tabs
+    bleiben ungeladen.
+20. Link aus einer anderen App, `+ Neuer Tab` und `Tab duplizieren`: immer
+    Vordergrund, keine Meldung.
+
+Der Ablauf 11 wurde am 01.08.2026 auf dem Samsung SM-S928B zunaechst per
 Screenrecording als Fehler belegt und anschliessend mit demselben schnellen
-Rueckwechsel gegen den Artwork-Fallback erfolgreich wiederholt.
+Rueckwechsel gegen den Artwork-Fallback erfolgreich wiederholt. Die Ablaeufe
+12 bis 20 wurden am 01.01.2027 mit der Debug-App auf dem Samsung SM-G991B
+erfolgreich durchlaufen.
+
+### Hinweise fuer Geraetetests per ADB
+
+- Der Long-Press-Slider laesst sich mit
+  `adb shell input draganddrop <x1> <y> <x2> <y> <ms>` ausloesen (6000 ms
+  zuverlaessig, 2500 ms ebenfalls). `input motionevent`-MOVEs kamen beim
+  Slider nicht an.
+- Nur Debug-Builds: `adb shell setprop log.tag.TubeNextTestLock DEBUG` und
+  App-Neustart zeigen die App ueber dem Sperrbildschirm, damit ein gesperrtes
+  Testhandy ohne Entsperrmuster bedient werden kann. Nach dem Test immer
+  `adb shell setprop log.tag.TubeNextTestLock INFO` setzen. Release-Builds
+  werten den Schalter nicht aus.

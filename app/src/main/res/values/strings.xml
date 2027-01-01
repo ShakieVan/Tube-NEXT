@@ -19,6 +19,8 @@
     <string name="watch_share_at_position">Ab aktueller Position (%1$s)</string>
     <string name="watch_share_from_start">Von Anfang an</string>
     <string name="tab_closed_message">Tab wurde geschlossen</string>
+    <string name="tab_opened_in_background">In neuem Tab im Hintergrund geöffnet</string>
+    <string name="tab_opened_in_background_show">Anzeigen</string>
     <string name="page_load_error">Seite konnte nicht geladen werden</string>
     <string name="tab_switcher_title">%1$d Tabs</string>
     <string name="tab_switcher_button">Tabs</string>
@@ -48,6 +50,10 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_section_home_feed">Startseite</string>
     <string name="settings_section_watch_page">Watch-Seite</string>
+    <string name="settings_section_tabs">Tabs</string>
+    <string name="new_tab_mode_label">Links in neuem Tab öffnen</string>
+    <string name="new_tab_mode_foreground">im Vordergrund</string>
+    <string name="new_tab_mode_background">im Hintergrund</string>
     <string name="settings_section_youtube_links">YouTube-Links</string>
     <string name="youtube_links_status_enabled">Alle unterstützten YouTube-Links öffnen sich mit Tube NEXT.</string>
     <string name="youtube_links_status_partial">Aktiv für %1$d von %2$d YouTube-Adressen.</string>
